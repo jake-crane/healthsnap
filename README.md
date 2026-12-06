@@ -2,62 +2,69 @@
 
 Track your blood test results over time, with reference ranges and trend charts.
 
-**Stack:** Next.js (App Router) · Neon (serverless Postgres) · Drizzle ORM · Auth.js (Google OAuth) · Tailwind + shadcn/ui · Recharts
+**Stack:** Next.js (App Router) · PostgreSQL 16 · Drizzle ORM · Auth.js (Google OAuth) · Tailwind + shadcn/ui · Recharts · Docker Compose
 
-## Setup
+## Running with Docker
 
-### 1. Create a Neon database
+The app and its database both run in Docker on this machine.
 
-1. Create a free project at [neon.tech](https://neon.tech).
-2. Copy the connection string from the Neon dashboard (**Connect** button). It looks like:
-   `postgresql://user:password@ep-example-123456.us-east-2.aws.neon.tech/neondb?sslmode=require`
+| Service   | What it does                                                    | Host port |
+|-----------|-----------------------------------------------------------------|-----------|
+| `db`      | PostgreSQL 16, data in the `healthsnap_pgdata` volume           | 5434      |
+| `migrate` | Applies migrations in `drizzle/`, seeds test types, then exits  | —         |
+| `app`     | Next.js standalone server                                       | 3006      |
 
-### 2. Create a Google OAuth client
+### 1. Create a Google OAuth client
 
-1. In the [Google Cloud Console](https://console.cloud.google.com/apis/credentials), create an OAuth 2.0 Client ID (type: Web application).
-2. Add authorized redirect URIs:
-   - `http://localhost:3000/api/auth/callback/google` (local dev)
-   - `https://<your-vercel-domain>/api/auth/callback/google` (production, add after first deploy)
-3. Copy the Client ID and Client Secret.
+In the [Google Cloud Console](https://console.cloud.google.com/apis/credentials), create an OAuth 2.0 Client ID (type: Web application) and add the authorized redirect URI:
 
-### 3. Configure environment variables
+- `https://healthsnap.jakecrane.com/api/auth/callback/google` (the public site)
+- `http://localhost:3006/api/auth/callback/google` (the Docker app opened directly)
+
+(Add `http://localhost:3000/api/auth/callback/google` too if you use `npm run dev`.)
+
+### 2. Configure environment variables
 
 ```bash
 cp .env.example .env.local
 ```
 
-Fill in `DATABASE_URL`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`. Generate `AUTH_SECRET` with:
+Fill in `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` and `AUTH_SECRET` (`openssl rand -base64 33`). Compose reads `.env` and/or `.env.local`; `DATABASE_URL` is overridden inside the containers.
+
+### 3. Start it
 
 ```bash
-npx auth secret
+docker compose up -d --build
 ```
 
-### 4. Push the database schema and seed reference data
+Open [http://localhost:3006](http://localhost:3006) and sign in with Google.
+
+Ports can be changed with `HEALTHSNAP_PORT` / `HEALTHSNAP_DB_PORT`. If the app is served under another URL (domain, reverse proxy), set `HEALTHSNAP_URL` to it so OAuth redirects back to the right place. These three go in `.env`, not `.env.local`: Compose only reads `.env` when filling in `docker-compose.yml`. For the public site:
 
 ```bash
-npm run db:push   # creates tables in Neon from src/db/schema.ts
-npm run db:seed   # seeds the common test-type catalog (lipid panel, CBC, etc.)
+echo 'HEALTHSNAP_URL=https://healthsnap.jakecrane.com' >> .env
+docker compose up -d app
 ```
 
-### 5. Run the app
+Without it, sign-in on the public site sends Google a `localhost` redirect and fails.
+
+After code changes, rebuild with `docker compose up -d --build`. The containers restart automatically with Docker (`restart: unless-stopped`).
+
+## Local development
+
+Run only the database in Docker and the app on the host:
 
 ```bash
-npm run dev
+docker compose up -d db
+npm install
+npm run db:migrate && npm run db:seed
+npm run dev   # http://localhost:3000
 ```
-
-Open [http://localhost:3000](http://localhost:3000) and sign in with Google.
 
 ## Database scripts
 
-- `npm run db:push` — push the current schema straight to the database (fastest for solo/hobby dev).
-- `npm run db:generate` — generate SQL migration files from schema changes (use if you want tracked migrations instead of `db:push`).
-- `npm run db:migrate` — apply generated migrations.
+- `npm run db:generate` — generate a SQL migration in `drizzle/` after changing `src/db/schema.ts`. Commit it; the `migrate` container applies it on the next `docker compose up`.
+- `npm run db:migrate` — apply migrations to the database in `DATABASE_URL`.
+- `npm run db:push` — push the schema directly without a migration (quick experiments only).
 - `npm run db:studio` — open Drizzle Studio to browse/edit data.
 - `npm run db:seed` — (re-)seed the default test-type catalog.
-
-## Deploying to Vercel
-
-1. Push this repo to GitHub and import it into Vercel.
-2. Add the same environment variables (`DATABASE_URL`, `AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`) in the Vercel project settings.
-3. After the first deploy, add the production callback URL (`https://<your-domain>/api/auth/callback/google`) to the Google OAuth client's authorized redirect URIs.
-4. Run `npm run db:push` (pointed at your Neon database) once to create tables, and `npm run db:seed` to load the default test-type catalog.

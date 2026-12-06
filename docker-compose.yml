@@ -1,0 +1,69 @@
+x-env-files: &env-files
+  # OAuth credentials and AUTH_SECRET. Either file may be missing.
+  - path: .env
+    required: false
+  - path: .env.local
+    required: false
+
+x-database-url: &database-url postgresql://healthsnap:healthsnap@db:5432/healthsnap
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: healthsnap-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: healthsnap
+      POSTGRES_PASSWORD: healthsnap
+      POSTGRES_DB: healthsnap
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      # Published so `npm run dev` and drizzle-kit can reach it from the host.
+      # 5434 avoids clashing with the other Postgres instances on 5432/5433.
+      - "${HEALTHSNAP_DB_PORT:-5434}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U healthsnap -d healthsnap"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Applies pending migrations and seeds reference data, then exits.
+  # The app waits for it.
+  migrate:
+    build:
+      context: .
+      target: migrate
+    image: healthsnap-migrate:latest
+    env_file: *env-files
+    environment:
+      DATABASE_URL: *database-url
+    depends_on:
+      db:
+        condition: service_healthy
+
+  app:
+    build:
+      context: .
+      target: runner
+    image: healthsnap:latest
+    container_name: healthsnap
+    restart: unless-stopped
+    ports:
+      - "${HEALTHSNAP_PORT:-3006}:3000"
+    env_file: *env-files
+    environment:
+      # The local database, whatever DATABASE_URL says in the env files.
+      DATABASE_URL: *database-url
+      # next start needs this to accept sign-ins on a host it wasn't told about.
+      AUTH_TRUST_HOST: "true"
+      # The public URL, which sign-in redirects back to. Without it, Auth.js
+      # uses the container's own address (http://0.0.0.0:3000), which OAuth
+      # rejects. Set HEALTHSNAP_URL when serving behind a domain or proxy.
+      AUTH_URL: ${HEALTHSNAP_URL:-http://localhost:${HEALTHSNAP_PORT:-3006}}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  pgdata:
