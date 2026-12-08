@@ -1,0 +1,253 @@
+.page {
+  --ink: #101b45;
+  --ink-soft: #4a5680;
+  --cobalt: #1b3fb5;
+  --cobalt-dark: #142f8a;
+  --line: #b9c6ee;
+  --band: #dfe7ff;
+  --red: #c8102e;
+
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 2.5rem;
+  min-height: 100svh;
+  padding: clamp(1.25rem, 4vh, 2.5rem) clamp(1.25rem, 5vw, 5rem);
+  background: #fff;
+  color: var(--ink);
+}
+
+/* Keeps names and their values within reach of each other on wide screens. */
+.page > * {
+  width: 100%;
+  max-width: 90rem;
+  margin-inline: auto;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  font-size: 1.375rem;
+  font-weight: 700;
+}
+
+.drop {
+  height: 1.875rem;
+  color: var(--red);
+}
+
+.intro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.75rem 4rem;
+}
+
+.headline {
+  flex: 1 1 20rem;
+  max-width: 47.5rem;
+  font-size: clamp(2.25rem, 5.2vw, 4.75rem);
+  font-weight: 650;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.signIn {
+  flex: 1 1 17.5rem;
+  max-width: 25rem;
+}
+
+.lede {
+  font-size: 1.125rem;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+
+.google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.875rem;
+  width: 100%;
+  min-height: 3.5rem;
+  margin-top: 1.25rem;
+  padding: 0.5rem 1.5rem 0.5rem 0.5rem;
+  border-radius: 0.75rem;
+  background: var(--cobalt);
+  color: #fff;
+  font-size: 1.125rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 150ms;
+}
+
+.google:hover {
+  background: var(--cobalt-dark);
+}
+
+.google:focus-visible {
+  outline: 3px solid var(--cobalt);
+  outline-offset: 3px;
+}
+
+.googleMark {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.4375rem;
+  background: #fff;
+}
+
+.note {
+  margin-top: 0.75rem;
+  font-size: 0.9375rem;
+}
+
+.row {
+  --status: var(--cobalt);
+
+  display: grid;
+  grid-template-columns:
+    minmax(0, 2.2fr) minmax(0, 7fr) minmax(0, 1.7fr)
+    4.5rem;
+  column-gap: 1.75rem;
+  align-items: center;
+  height: 4rem;
+  font-size: 1.0625rem;
+}
+
+.row[data-out-of-range] {
+  --status: var(--red);
+}
+
+.key {
+  height: 2.25rem;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+}
+
+.rangeKey {
+  text-align: center;
+}
+
+.name {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+/* The tracks stack without gaps, so their bands join into one column. */
+.track {
+  position: relative;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent 25%,
+    var(--band) 25% 75%,
+    transparent 75%
+  );
+}
+
+.track::before {
+  content: "";
+  position: absolute;
+  inset: calc(50% - 1px) 0 auto;
+  height: 2px;
+  background: var(--line);
+}
+
+.low,
+.high {
+  position: absolute;
+  bottom: calc(50% + 0.25rem);
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+  line-height: 1.2;
+}
+
+.low {
+  left: calc(25% + 0.5rem);
+}
+
+.high {
+  right: calc(25% + 0.5rem);
+}
+
+.dot {
+  position: absolute;
+  top: 50%;
+  width: 1.375rem;
+  height: 1.375rem;
+  border-radius: 50%;
+  background: var(--status);
+  transform: translate(-50%, -50%);
+}
+
+.result {
+  white-space: nowrap;
+}
+
+.value {
+  color: var(--status);
+  font-size: 1.5rem;
+  font-weight: 650;
+}
+
+.status {
+  color: var(--status);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+@media (max-width: 56rem) {
+  .row {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    column-gap: 0.75rem;
+    align-items: baseline;
+    height: auto;
+    padding-top: 0.5rem;
+  }
+
+  .track {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    height: 2.75rem;
+  }
+
+  .key {
+    align-items: center;
+    padding-bottom: 0.25rem;
+  }
+
+  .rangeKey {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    grid-column: 2 / -1;
+  }
+
+  /* The label no longer sits over the bands, so it needs a swatch. */
+  .rangeKey::before {
+    content: "";
+    width: 1.25rem;
+    height: 1rem;
+    background: var(--band);
+  }
+
+  .name {
+    font-size: 1.0625rem;
+  }
+
+  .status {
+    font-size: 0.9375rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .google {
+    transition: none;
+  }
+}
